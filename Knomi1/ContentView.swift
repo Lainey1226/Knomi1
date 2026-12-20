@@ -12,7 +12,15 @@ struct ContentView: View {
     Group {
       if restoring {
         ProgressView().task {
-          owner = try? await CloudStore.session().user.id
+          if let id = try? await CloudStore.session().user.id {
+            #if DEBUG
+              person =
+                Person(
+                  rawValue: UserDefaults.standard.string(forKey: "knomi.demo." + id.uuidString)
+                    ?? "") ?? .sarah
+            #endif
+            owner = id
+          }
           restoring = false
         }
       } else if let owner {
@@ -25,7 +33,12 @@ struct ContentView: View {
           } catch { logoutError = true }
         }.id(Workspace.key(owner, person))
       } else {
-        EmailLogin(person: $person) { owner = $0 }
+        EmailLogin(person: $person) { id in
+          #if DEBUG
+            UserDefaults.standard.set(person.rawValue, forKey: "knomi.demo." + id.uuidString)
+          #endif
+          owner = id
+        }
       }
     }.tint(evergreen).preferredColorScheme(.light)
       .alert("Couldn’t sign out. Please try again.", isPresented: $logoutError) { Button("OK") {} }
