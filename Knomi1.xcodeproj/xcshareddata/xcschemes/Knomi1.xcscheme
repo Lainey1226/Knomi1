@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="2620" version="1.7">
+ <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+  <BuildActionEntries>
+   <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DD3C014E30CE830100B4111D" BuildableName="Knomi1.app" BlueprintName="Knomi1" ReferencedContainer="container:Knomi1.xcodeproj"/></BuildActionEntry>
+  </BuildActionEntries>
+ </BuildAction>
+ <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
+  <Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DD3C015B30CE830200B4111D" BuildableName="Knomi1Tests.xctest" BlueprintName="Knomi1Tests" ReferencedContainer="container:Knomi1.xcodeproj"/></TestableReference><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DD3C016530CE830200B4111D" BuildableName="Knomi1UITests.xctest" BlueprintName="Knomi1UITests" ReferencedContainer="container:Knomi1.xcodeproj"/></TestableReference></Testables>
+ </TestAction>
+ <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="YES">
+  <PreActions>
+   <ExecutionAction ActionType="Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+    <ActionContent title="Start local Knomi for Simulator" scriptText="/bin/zsh &quot;$PROJECT_DIR/StartSimulatorAI.sh&quot;&#10;">
+     <EnvironmentBuildable><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DD3C014E30CE830100B4111D" BuildableName="Knomi1.app" BlueprintName="Knomi1" ReferencedContainer="container:Knomi1.xcodeproj"/></EnvironmentBuildable>
+    </ActionContent>
+   </ExecutionAction>
+  </PreActions>
+  <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DD3C014E30CE830100B4111D" BuildableName="Knomi1.app" BlueprintName="Knomi1" ReferencedContainer="container:Knomi1.xcodeproj"/></BuildableProductRunnable>
+ </LaunchAction>
+ <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" useCustomWorkingDirectory="NO"><BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="DD3C014E30CE830100B4111D" BuildableName="Knomi1.app" BlueprintName="Knomi1" ReferencedContainer="container:Knomi1.xcodeproj"/></BuildableProductRunnable></ProfileAction>
+ <AnalyzeAction buildConfiguration="Debug"/>
+ <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+</Scheme>
