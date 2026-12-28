@@ -1,0 +1,78 @@
+name: Demo evidence regression
+on:
+  push:
+    branches: ['feature/knomi-evidence-v1']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: demo-only
+          POSTGRES_DB: knomi_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d knomi_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: demo-only
+      PGDATABASE: knomi_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_evidence_contract.py
+      - run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/demo_evidence.sql
+      - run: bash scripts/test_demo_evidence_concurrency.sh
+  swift-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and execute synthetic journey + evidence tests
+        run: |
+          swiftc -D STANDALONE Knomi1/Patient.swift Knomi1/SarahJourney.swift Knomi1/Dialogue.swift Knomi1/CheckIn.swift Knomi1/DailyProgramme.swift Knomi1/DemoEvidence.swift Knomi1Tests/SarahTests.swift -o /tmp/knomi-tests
+          /tmp/knomi-tests
+
+  ios-build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record Xcode and simulator SDK
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Build complete iOS app and test bundles for Simulator
+        run: |
+          xcodebuild -project Knomi1.xcodeproj -scheme Knomi1 -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/knomi-derived" CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO build-for-testing
+  merge-gate:
+    runs-on: ubuntu-latest
+    if: ${{ always() }}
+    needs: [database, swift-fixture, ios-build]
+    timeout-minutes: 2
+    steps:
+      - name: Require each regression and build to succeed
+        env:
+          DATABASE: ${{ needs.database.result }}
+          SWIFT_FIXTURE: ${{ needs.swift-fixture.result }}
+          IOS_BUILD: ${{ needs.ios-build.result }}
+        run: |
+          printf 'database=%s swift-fixture=%s ios-build=%s\n' "$DATABASE" "$SWIFT_FIXTURE" "$IOS_BUILD"
+          test "$DATABASE" = success
+          test "$SWIFT_FIXTURE" = success
+          test "$IOS_BUILD" = success

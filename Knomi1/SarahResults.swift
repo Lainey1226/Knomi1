@@ -3,21 +3,12 @@ import SwiftUI
 struct SarahResults: View {
   let patient: Patient
   var body: some View {
-    let finalReview = patient.stage == .reviewed
-    let interim = patient.stage.rawValue >= SarahStage.interim.rawValue
-    let values = [
-      ["Clinic BP", "142/90", finalReview ? "134/84" : interim ? "138/86" : "", "mmHg"],
-      ["Triglycerides", "2.5", finalReview ? "1.9" : "", "mmol/L"],
-      ["HDL", "1.0", finalReview ? "1.0" : "", "mmol/L"],
-      [
-        "Fasting glucose", "6.1", finalReview ? "6.3" : "",
-        finalReview ? "mmol/L · discuss with GP" : "mmol/L",
-      ],
-      ["Waist", "102", finalReview ? "98" : "", "cm"],
-      ["HbA1c", "5.9%", finalReview ? "Pending" : "", ""],
-    ]
+    let values = DemoEvidence.resultRows(for: patient)
     VStack(spacing: 6) {
       Text("GP plan v" + String(patient.plan) + " · " + patient.labNote).font(.caption)
+      if values.isEmpty {
+        Text("Evidence unavailable · local history needs review").font(.caption)
+      }
       TabView {
         ForEach(values, id: \.first) { row in
           VStack(spacing: 6) {
