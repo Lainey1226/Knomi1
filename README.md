@@ -35,3 +35,6 @@ swiftc -D STANDALONE Knomi1/Patient.swift Knomi1/SarahJourney.swift Knomi1/Dialo
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/demo_evidence.sql
 bash scripts/test_demo_evidence_concurrency.sh
 ```
+
+## Merge and release policy
+See [Merge policy](docs/MERGE_POLICY.md). The regression workflow checks PostgreSQL, Swift fixture tests, and a complete simulator build before the aggregate merge gate. Merging code does not deploy the database.

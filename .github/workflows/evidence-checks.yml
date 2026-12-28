@@ -3,12 +3,8 @@ on:
   push:
     branches: ['feature/knomi-evidence-v1']
   pull_request:
-    paths:
-      - 'Knomi1/**'
-      - 'Knomi1Tests/**'
-      - 'supabase/**'
-      - 'scripts/test_demo_evidence_concurrency.sh'
-      - '.github/workflows/evidence-checks.yml'
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -46,3 +42,35 @@ jobs:
         run: |
           swiftc -D STANDALONE Knomi1/Patient.swift Knomi1/SarahJourney.swift Knomi1/Dialogue.swift Knomi1/CheckIn.swift Knomi1/DailyProgramme.swift Knomi1/DemoEvidence.swift Knomi1Tests/SarahTests.swift -o /tmp/knomi-tests
           /tmp/knomi-tests
+
+  ios-build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record Xcode and simulator SDK
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Build complete iOS app and test bundles for Simulator
+        run: |
+          xcodebuild -project Knomi1.xcodeproj -scheme Knomi1 -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/knomi-derived" CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO build-for-testing
+  merge-gate:
+    runs-on: ubuntu-latest
+    if: ${{ always() }}
+    needs: [database, swift-fixture, ios-build]
+    timeout-minutes: 2
+    steps:
+      - name: Require each regression and build to succeed
+        env:
+          DATABASE: ${{ needs.database.result }}
+          SWIFT_FIXTURE: ${{ needs.swift-fixture.result }}
+          IOS_BUILD: ${{ needs.ios-build.result }}
+        run: |
+          printf 'database=%s swift-fixture=%s ios-build=%s\n' "$DATABASE" "$SWIFT_FIXTURE" "$IOS_BUILD"
+          test "$DATABASE" = success
+          test "$SWIFT_FIXTURE" = success
+          test "$IOS_BUILD" = success
