@@ -15,6 +15,7 @@ import Security
     let refresh_token: String
     let expires_at: Double
   }
+  private enum EvidenceRPCError: Error { case migrationMissing }
   static func request(_ path: String, _ object: Any, _ jwt: String? = nil) async throws -> Data {
     var r = URLRequest(url: URL(string: base + path)!)
     r.httpMethod = "POST"
@@ -32,6 +33,12 @@ import Security
       path.hasPrefix("/auth/")
     {
       throw URLError(.userAuthenticationRequired)
+    }
+    if path == "/rest/v1/rpc/knomi_demo_record_evidence",
+      let http = resp as? HTTPURLResponse, http.statusCode == 404,
+      let error = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+      error["code"] as? String == "PGRST202" {
+      throw EvidenceRPCError.migrationMissing
     }
     guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
       throw URLError(.badServerResponse)
@@ -122,6 +129,7 @@ import Security
       let formatter = ISO8601DateFormatter()
       func write(_ table: String, _ rows: [[String: Any]]) async throws {
         try Task.checkCancellation()
+        guard try savedSession().user.id == owner else { throw URLError(.userAuthenticationRequired) }
         if rows.isEmpty { return }
         _ = try await request(
           "/rest/v1/" + table, rows.map { $0.merging(["patient": code]) { _, v in v } }, jwt)
@@ -183,6 +191,17 @@ import Security
         }
       }
       try await write("observations", obs)
+      // Keep legacy uploads usable on projects that have not applied the additive migration.
+      // An RPC rejection other than an absent function must not appear as a successful ledger sync.
+      var evidenceMigrationMissing = false
+      try Task.checkCancellation()
+      guard try savedSession().user.id == owner else { throw URLError(.userAuthenticationRequired) }
+      do {
+        _ = try await request("/rest/v1/rpc/knomi_demo_record_evidence",
+          DemoEvidence.requestBody(for: p), jwt)
+      } catch EvidenceRPCError.migrationMissing {
+        evidenceMigrationMissing = true
+      }
       try await write(
         "messages",
         (p.conversation ?? []).enumerated().map { index, line in
@@ -199,7 +218,11 @@ import Security
             "detail": try JSONSerialization.jsonObject(with: JSONEncoder().encode(e)),
           ]
         })
-      status("Synced · " + Date().formatted(date: .omitted, time: .shortened))
+      try Task.checkCancellation()
+      guard try savedSession().user.id == owner else { return }
+      status(evidenceMigrationMissing
+        ? "Legacy sync · evidence migration required"
+        : "Synced · " + Date().formatted(date: .omitted, time: .shortened))
     } catch {
       if !Task.isCancelled {
         status(

@@ -1,0 +1,48 @@
+name: Demo evidence regression
+on:
+  push:
+    branches: ['feature/knomi-evidence-v1']
+  pull_request:
+    paths:
+      - 'Knomi1/**'
+      - 'Knomi1Tests/**'
+      - 'supabase/**'
+      - 'scripts/test_demo_evidence_concurrency.sh'
+      - '.github/workflows/evidence-checks.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: demo-only
+          POSTGRES_DB: knomi_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d knomi_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: demo-only
+      PGDATABASE: knomi_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_evidence_contract.py
+      - run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/demo_evidence.sql
+      - run: bash scripts/test_demo_evidence_concurrency.sh
+  swift-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and execute synthetic journey + evidence tests
+        run: |
+          swiftc -D STANDALONE Knomi1/Patient.swift Knomi1/SarahJourney.swift Knomi1/Dialogue.swift Knomi1/CheckIn.swift Knomi1/DailyProgramme.swift Knomi1/DemoEvidence.swift Knomi1Tests/SarahTests.swift -o /tmp/knomi-tests
+          /tmp/knomi-tests
